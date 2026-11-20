@@ -1,4 +1,3 @@
-
 package com.finance.financialplanner;
 
 import org.springframework.stereotype.Controller;
@@ -9,6 +8,6 @@ public class HomeController {
 
     @GetMapping("/")
     public String home() {
-        return "redirect:/login.html";
+        return "redirect:/home.html";
     }
 }
