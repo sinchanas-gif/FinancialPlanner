@@ -1,0 +1,262 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Smart Financial Planner</title>
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+<header>
+    <div class="brand">
+        <span class="logo">₹</span>
+        <div>
+            <h2>Smart Finance</h2>
+            <small>Financial Literacy & Budget Planner</small>
+        </div>
+    </div>
+    <span id="backendStatus">Connecting...</span>
+</header>
+
+<div class="layout">
+
+    <aside>
+        <h3>MENU</h3>
+        <button onclick="showSection('dashboard')">🏠 Dashboard</button>
+        <button onclick="showSection('income')">💰 Income</button>
+        <button onclick="showSection('expenses')">🧾 Expenses</button>
+        <button onclick="showSection('budget')">📊 Budget Planner</button>
+        <button onclick="showSection('savings')">🐷 Savings Goals</button>
+        <button onclick="showSection('schemes')">🏛 Government Schemes</button>
+        <button onclick="showSection('literacy')">📚 Financial Literacy</button>
+        <button onclick="showSection('reports')">📈 Reports</button>
+    </aside>
+
+    <main>
+
+        <!-- DASHBOARD -->
+        <section id="dashboard" class="page active">
+            <h1>Dashboard</h1>
+            <p>Welcome! Manage your money smartly.</p>
+
+            <div class="cards">
+                <div class="card income-card">
+                    <h3>Total Income</h3>
+                    <h2 id="totalIncome">₹0</h2>
+                </div>
+
+                <div class="card expense-card">
+                    <h3>Total Expenses</h3>
+                    <h2 id="totalExpense">₹0</h2>
+                </div>
+
+                <div class="card savings-card">
+                    <h3>Available Balance</h3>
+                    <h2 id="balance">₹0</h2>
+                </div>
+
+                <div class="card budget-card">
+                    <h3>Monthly Budget</h3>
+                    <h2 id="budgetDisplay">₹0</h2>
+                </div>
+            </div>
+
+            <div class="panel">
+                <h2>Recent Transactions</h2>
+                <div id="recentTransactions">No transactions yet.</div>
+            </div>
+        </section>
+
+        <!-- INCOME -->
+        <section id="income" class="page">
+            <h1>Income Management</h1>
+
+            <div class="panel">
+                <h2>Add Income</h2>
+
+                <form id="incomeForm">
+                    <input id="incomeSource" placeholder="Income source" required>
+                    <input id="incomeAmount" type="number"
+                           placeholder="Amount in ₹" min="0.01" step="0.01" required>
+                    <input id="incomeDate" type="date" required>
+                    <button type="submit">Add Income</button>
+                </form>
+            </div>
+
+            <div class="panel">
+                <h2>Income History</h2>
+                <div id="incomeList"></div>
+            </div>
+        </section>
+
+        <!-- EXPENSES -->
+        <section id="expenses" class="page">
+            <h1>Expense Management</h1>
+
+            <div class="panel">
+                <h2>Add Expense</h2>
+
+                <form id="expenseForm">
+                    <input id="expenseName" placeholder="Expense name" required>
+
+                    <select id="expenseCategory" required>
+                        <option value="">Select category</option>
+                        <option>Food</option>
+                        <option>Rent</option>
+                        <option>Transport</option>
+                        <option>Education</option>
+                        <option>Healthcare</option>
+                        <option>Shopping</option>
+                        <option>Utilities</option>
+                        <option>Others</option>
+                    </select>
+
+                    <input id="expenseAmount" type="number"
+                           placeholder="Amount in ₹" min="0.01" step="0.01" required>
+
+                    <input id="expenseDate" type="date" required>
+
+                    <button type="submit">Add Expense</button>
+                </form>
+            </div>
+
+            <div class="panel">
+                <h2>Expense History</h2>
+                <div id="expenseList"></div>
+            </div>
+        </section>
+
+        <!-- BUDGET -->
+        <section id="budget" class="page">
+            <h1>Monthly Budget Planner</h1>
+
+            <div class="panel">
+                <h2>Set Monthly Budget</h2>
+                <form id="budgetForm">
+                    <input id="budgetAmount" type="number"
+                           min="0" step="0.01"
+                           placeholder="Enter budget in ₹" required>
+                    <button type="submit">Save Budget</button>
+                </form>
+
+                <h3>Budget Usage</h3>
+                <div class="progress">
+                    <div id="budgetProgress"></div>
+                </div>
+                <p id="budgetMessage">Set a budget to begin.</p>
+            </div>
+        </section>
+
+        <!-- SAVINGS -->
+        <section id="savings" class="page">
+            <h1>Savings Goals</h1>
+
+            <div class="panel">
+                <h2>Create Savings Goal</h2>
+
+                <form id="savingsForm">
+                    <input id="goalName" placeholder="Goal name" required>
+                    <input id="goalTarget" type="number"
+                           min="0.01" step="0.01"
+                           placeholder="Target amount ₹" required>
+                    <input id="goalSaved" type="number"
+                           min="0" step="0.01"
+                           placeholder="Already saved ₹" value="0" required>
+                    <button type="submit">Create Goal</button>
+                </form>
+            </div>
+
+            <div class="panel">
+                <h2>Your Goals</h2>
+                <div id="savingsList"></div>
+            </div>
+        </section>
+
+        <!-- GOVERNMENT SCHEMES -->
+        <section id="schemes" class="page">
+            <h1>Government Schemes</h1>
+            <p>Explore financial support and savings schemes.</p>
+
+            <div class="panel">
+                <h3>Pradhan Mantri Jan Dhan Yojana</h3>
+                <p>Promotes access to basic banking services.</p>
+                <a href="https://pmjdy.gov.in/"
+                   target="_blank" rel="noopener">Official Website ↗</a>
+            </div>
+
+            <div class="panel">
+                <h3>Public Provident Fund (PPF)</h3>
+                <p>A long-term savings scheme offered through eligible banks and post offices.</p>
+                <a href="https://www.indiapost.gov.in/"
+                   target="_blank" rel="noopener">India Post ↗</a>
+            </div>
+
+            <div class="panel">
+                <h3>Sukanya Samriddhi Yojana</h3>
+                <p>A savings scheme for the future of a girl child, subject to eligibility.</p>
+                <a href="https://www.indiapost.gov.in/"
+                   target="_blank" rel="noopener">India Post ↗</a>
+            </div>
+
+            <div class="panel">
+                <h3>PM-KISAN</h3>
+                <p>Income support scheme for eligible farmer families.</p>
+                <a href="https://pmkisan.gov.in/"
+                   target="_blank" rel="noopener">Official Website ↗</a>
+            </div>
+        </section>
+
+        <!-- FINANCIAL LITERACY -->
+        <section id="literacy" class="page">
+            <h1>Financial Literacy</h1>
+
+            <div class="panel">
+                <h3>1. Follow the 50-30-20 Rule</h3>
+                <p>Try allocating 50% of income to needs, 30% to wants and 20% to savings.</p>
+            </div>
+
+            <div class="panel">
+                <h3>2. Create an Emergency Fund</h3>
+                <p>Save money for unexpected expenses such as medical or household emergencies.</p>
+            </div>
+
+            <div class="panel">
+                <h3>3. Avoid Unnecessary Spending</h3>
+                <p>Track daily expenses and identify areas where you can save money.</p>
+            </div>
+
+            <div class="panel">
+                <h3>4. Understand Digital Banking Safety</h3>
+                <p>Never share your OTP, PIN or banking passwords with anyone.</p>
+            </div>
+
+            <div class="panel">
+                <h3>5. Plan Financial Goals</h3>
+                <p>Set short-term and long-term savings goals and monitor your progress.</p>
+            </div>
+        </section>
+
+        <!-- REPORTS -->
+        <section id="reports" class="page">
+            <h1>Financial Reports</h1>
+
+            <div class="panel">
+                <h2>Monthly Summary</h2>
+                <label for="reportMonth">Select month</label>
+                <input type="month" id="reportMonth">
+                <div id="reportResult"></div>
+            </div>
+        </section>
+
+    </main>
+</div>
+
+<footer>
+    Smart Financial Literacy and Budget Planner for Public
+</footer>
+
+<script src="script.js"></script>
+</body>
+</html>
