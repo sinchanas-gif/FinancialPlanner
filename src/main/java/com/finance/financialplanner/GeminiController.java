@@ -24,14 +24,16 @@ import java.util.concurrent.ConcurrentHashMap;
 @RequestMapping("/api/ai")
 public class GeminiController {
 
-    private final ObjectMapper objectMapper;
+    // Initialize Jackson directly
+    private final ObjectMapper objectMapper = new ObjectMapper();
 
+    // HTTP client
     private final HttpClient httpClient = HttpClient.newBuilder()
             .connectTimeout(Duration.ofSeconds(15))
             .build();
 
+    // AI usage limit
     private static final int MAX_REQUESTS = 20;
-
     private static final long ONE_HOUR = 3600;
 
     private static class Usage {
@@ -41,10 +43,6 @@ public class GeminiController {
 
     private final ConcurrentHashMap<String, Usage> usageMap =
             new ConcurrentHashMap<>();
-
-    public GeminiController(ObjectMapper objectMapper) {
-        this.objectMapper = objectMapper;
-    }
 
     @PostMapping("/chat")
     public ResponseEntity<?> chat(
@@ -81,6 +79,7 @@ public class GeminiController {
 
         if (question.length() > 2000 ||
                 financialSummary.length() > 4000) {
+
             return ResponseEntity.badRequest()
                     .body(Map.of("message",
                             "Your message is too long."));
@@ -110,7 +109,7 @@ public class GeminiController {
             usage.count++;
         }
 
-        // 4. Read secret API key from Render
+        // 4. Read API key from Render environment variable
         String apiKey = System.getenv("GEMINI_API_KEY");
 
         if (apiKey == null || apiKey.isBlank()) {
