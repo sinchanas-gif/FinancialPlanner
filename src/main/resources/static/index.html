@@ -239,17 +239,100 @@
             </div>
         </section>
 
-        <!-- REPORTS -->
-        <section id="reports" class="page">
-            <h1>Financial Reports</h1>
+       
+<!-- REPORTS -->
+<section id="reports" class="page">
+    <h1>Financial Reports</h1>
+    <p>Understand your financial performance with monthly insights.</p>
 
-            <div class="panel">
-                <h2>Monthly Summary</h2>
-                <label for="reportMonth">Select month</label>
-                <input type="month" id="reportMonth">
-                <div id="reportResult"></div>
+    <div class="panel">
+        <h2>Select Report Month</h2>
+        <input type="month" id="reportMonth">
+    </div>
+
+    <div class="cards">
+        <div class="card income-card">
+            <h3>Monthly Income</h3>
+            <h2 id="reportIncome">₹0</h2>
+        </div>
+
+        <div class="card expense-card">
+            <h3>Monthly Expenses</h3>
+            <h2 id="reportExpenses">₹0</h2>
+        </div>
+
+        <div class="card savings-card">
+            <h3>Monthly Savings</h3>
+            <h2 id="reportSavings">₹0</h2>
+        </div>
+
+        <div class="card budget-card">
+            <h3>Savings Rate</h3>
+            <h2 id="savingsRate">0%</h2>
+        </div>
+    </div>
+
+    <div class="panel">
+        <h2>Income vs Expenses</h2>
+        <canvas id="monthlyChart"></canvas>
+    </div>
+
+    <div class="panel">
+        <h2>Expense Category Breakdown</h2>
+        <canvas id="categoryChart"></canvas>
+        <div id="categoryBreakdown"></div>
+    </div>
+
+    <div class="panel">
+        <h2>Monthly Financial Insights</h2>
+        <div id="reportResult">
+            Select a month to view your report.
+        </div>
+    </div>
+</section>
+
+<!-- AI FINANCIAL ASSISTANT -->
+<section id="aiAssistant" class="page">
+    <h1>AI Financial Assistant</h1>
+    <p>Your personal assistant for smarter financial decisions.</p>
+
+    <div class="panel">
+        <h2>Ask your financial question</h2>
+
+        <p>
+            Ask about budgeting, savings, expenses,
+            financial goals and financial literacy.
+        </p>
+
+        <div id="aiChatMessages">
+            <div class="transaction-item">
+                Hello! I'm your AI Financial Assistant.
+                How can I help you manage your money better?
             </div>
-        </section>
+        </div>
+
+        <form id="aiChatForm">
+            <textarea
+                id="aiQuestion"
+                placeholder="Ask something like: How can I save more money?"
+                rows="3"
+                maxlength="2000"
+                required></textarea>
+
+            <label>
+                <input type="checkbox" id="includeFinancialData" checked>
+                Include my financial summary in the question
+            </label>
+
+            <button type="submit" id="aiSendButton">
+                Ask AI
+            </button>
+        </form>
+
+        <p id="aiStatus"></p>
+    </div>
+</section>
+
 
     </main>
 </div>
@@ -258,6 +341,7 @@
     Smart Financial Literacy and Budget Planner for Public
 </footer>
 
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
 <script src="script.js"></script>
 </body>
 </html>
