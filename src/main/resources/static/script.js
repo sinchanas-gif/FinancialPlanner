@@ -1,7 +1,8 @@
 
 // =============================================
-// SMART FINANCIAL LITERACY AND BUDGET PLANNER
+// SMART FINANCIAL PLANNER
 // COMPLETE DASHBOARD JAVASCRIPT
+// Reports + Gemini AI Assistant
 // =============================================
 
 // USER LOGIN CHECK
@@ -36,7 +37,6 @@ function loadData() {
     try {
         let savedData = localStorage.getItem(STORAGE_KEY);
 
-        // Migrate old shared data if it exists
         if (!savedData) {
             savedData = localStorage.getItem(LEGACY_STORAGE_KEY);
 
@@ -74,7 +74,10 @@ function saveData() {
     localStorage.setItem(STORAGE_KEY, JSON.stringify(data));
 }
 
+// =============================================
 // HELPER FUNCTIONS
+// =============================================
+
 function money(amount) {
     return "₹" + Number(amount || 0).toLocaleString("en-IN", {
         maximumFractionDigits: 2
@@ -82,7 +85,10 @@ function money(amount) {
 }
 
 function currentMonth() {
-    return new Date().toISOString().slice(0, 7);
+    const date = new Date();
+
+    return date.getFullYear() + "-" +
+        String(date.getMonth() + 1).padStart(2, "0");
 }
 
 function getMonth(date) {
@@ -370,40 +376,16 @@ function renderSavings() {
             100
         );
 
-        container.appendChild(
-            createElement(
-                "h3",
-                goal.name
-            )
-        );
-
-        container.appendChild(
-            createElement(
-                "p",
-                "Target: " + money(goal.target)
-            )
-        );
-
-        container.appendChild(
-            createElement(
-                "p",
-                "Saved: " + money(goal.saved)
-            )
-        );
-
-        container.appendChild(
-            createElement(
-                "p",
-                "Progress: " + percentage.toFixed(1) + "%"
-            )
-        );
+        container.appendChild(createElement("h3", goal.name));
+        container.appendChild(createElement("p", "Target: " + money(goal.target)));
+        container.appendChild(createElement("p", "Saved: " + money(goal.saved)));
+        container.appendChild(createElement("p", "Progress: " + percentage.toFixed(1) + "%"));
 
         const progress = createElement("div", undefined, "progress");
         const bar = createElement("div");
 
         bar.style.width = percentage + "%";
         progress.appendChild(bar);
-
         container.appendChild(progress);
 
         addDeleteButton(container, function() {
@@ -434,9 +416,7 @@ function renderDashboard() {
     const balance = totalIncome - totalExpense;
 
     document.getElementById("totalIncome").textContent = money(totalIncome);
-
     document.getElementById("totalExpense").textContent = money(totalExpense);
-
     document.getElementById("balance").textContent = money(balance);
 
     const recent = document.getElementById("recentTransactions");
@@ -463,21 +443,21 @@ function renderDashboard() {
         recent.textContent = "No transactions yet.";
     } else {
         transactions.slice(0, 5).forEach(item => {
-            const row = createElement(
-                "p",
-                item.date + " | " +
-                item.type + " | " +
-                item.name + " | " +
-                money(item.amount)
+            recent.appendChild(
+                createElement(
+                    "p",
+                    item.date + " | " +
+                    item.type + " | " +
+                    item.name + " | " +
+                    money(item.amount)
+                )
             );
-
-            recent.appendChild(row);
         });
     }
 }
 
 // =============================================
-// MONTHLY REPORTS
+// MONTHLY FINANCIAL REPORTS
 // =============================================
 
 const reportMonth = document.getElementById("reportMonth");
@@ -486,8 +466,12 @@ reportMonth.value = currentMonth();
 
 reportMonth.addEventListener("change", renderReport);
 
+let monthlyChart = null;
+let categoryChart = null;
+
 function renderReport() {
     const selectedMonth = reportMonth.value;
+
     const result = document.getElementById("reportResult");
 
     const monthlyIncome = data.income
@@ -500,6 +484,24 @@ function renderReport() {
 
     const savings = monthlyIncome - monthlyExpenses;
 
+    const savingsPercentage = monthlyIncome > 0
+        ? (savings / monthlyIncome) * 100
+        : 0;
+
+    // UPDATE REPORT CARDS
+    document.getElementById("reportIncome").textContent =
+        money(monthlyIncome);
+
+    document.getElementById("reportExpenses").textContent =
+        money(monthlyExpenses);
+
+    document.getElementById("reportSavings").textContent =
+        money(savings);
+
+    document.getElementById("savingsRate").textContent =
+        savingsPercentage.toFixed(1) + "%";
+
+    // MONTHLY INSIGHTS
     result.innerHTML = "";
 
     result.appendChild(
@@ -511,8 +513,309 @@ function renderReport() {
     );
 
     result.appendChild(
-        createElement("p", "Remaining Balance: " + money(savings))
+        createElement("p", "Monthly Savings: " + money(savings))
     );
+
+    result.appendChild(
+        createElement(
+            "p",
+            "Savings Rate: " + savingsPercentage.toFixed(1) + "%"
+        )
+    );
+
+    if (monthlyIncome === 0 && monthlyExpenses === 0) {
+        result.appendChild(
+            createElement("p", "No financial transactions recorded for this month.")
+        );
+    } else if (savings < 0) {
+        result.appendChild(
+            createElement("p", "Your expenses are higher than your income. Try reducing unnecessary spending.")
+        );
+    } else if (savings === 0) {
+        result.appendChild(
+            createElement("p", "Your income and expenses are equal this month.")
+        );
+    } else {
+        result.appendChild(
+            createElement("p", "Good work! You have saved " + money(savings) + " this month.")
+        );
+    }
+
+    // CATEGORY BREAKDOWN
+    const categoryTotals = {};
+
+    data.expenses
+        .filter(item => getMonth(item.date) === selectedMonth)
+        .forEach(item => {
+            const category = item.category || "Other";
+
+            categoryTotals[category] =
+                (categoryTotals[category] || 0) + Number(item.amount);
+        });
+
+    const categories = Object.keys(categoryTotals);
+    const categoryAmounts = categories.map(category => categoryTotals[category]);
+
+    const breakdown = document.getElementById("categoryBreakdown");
+    breakdown.innerHTML = "";
+
+    if (categories.length === 0) {
+        breakdown.textContent = "No expense categories recorded for this month.";
+    } else {
+        categories.forEach(category => {
+            breakdown.appendChild(
+                createElement(
+                    "p",
+                    category + ": " + money(categoryTotals[category])
+                )
+            );
+        });
+    }
+
+    // DRAW CHARTS
+    if (typeof Chart === "undefined") {
+        console.warn("Chart.js could not be loaded.");
+        return;
+    }
+
+    const monthlyCanvas = document.getElementById("monthlyChart");
+    const categoryCanvas = document.getElementById("categoryChart");
+
+    if (monthlyCanvas) {
+        if (monthlyChart) {
+            monthlyChart.destroy();
+        }
+
+        monthlyChart = new Chart(monthlyCanvas, {
+            type: "bar",
+            data: {
+                labels: ["Income", "Expenses", "Savings"],
+                datasets: [{
+                    label: "Amount (₹)",
+                    data: [monthlyIncome, monthlyExpenses, savings],
+                    backgroundColor: [
+                        "#46d6c5",
+                        "#ed79c7",
+                        "#9875ff"
+                    ],
+                    borderRadius: 8
+                }]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: true,
+                plugins: {
+                    legend: {
+                        display: false
+                    }
+                },
+                scales: {
+                    y: {
+                        beginAtZero: true,
+                        ticks: {
+                            color: "#a5a2bd"
+                        },
+                        grid: {
+                            color: "rgba(165,162,189,0.15)"
+                        }
+                    },
+                    x: {
+                        ticks: {
+                            color: "#a5a2bd"
+                        },
+                        grid: {
+                            display: false
+                        }
+                    }
+                }
+            }
+        });
+    }
+
+    if (categoryCanvas) {
+        if (categoryChart) {
+            categoryChart.destroy();
+        }
+
+        categoryChart = new Chart(categoryCanvas, {
+            type: "doughnut",
+            data: {
+                labels: categories,
+                datasets: [{
+                    data: categoryAmounts,
+                    backgroundColor: [
+                        "#9875ff",
+                        "#ed79c7",
+                        "#46d6c5",
+                        "#659bff",
+                        "#ffb86b",
+                        "#ff7777",
+                        "#b6a0ff"
+                    ],
+                    borderWidth: 2,
+                    borderColor: "#191929"
+                }]
+            },
+            options: {
+                responsive: true,
+                plugins: {
+                    legend: {
+                        position: "bottom",
+                        labels: {
+                            color: "#f4f2ff"
+                        }
+                    }
+                }
+            }
+        });
+    }
+}
+
+// =============================================
+// GEMINI AI FINANCIAL ASSISTANT
+// =============================================
+
+const aiChatForm = document.getElementById("aiChatForm");
+const aiChatMessages = document.getElementById("aiChatMessages");
+const aiQuestion = document.getElementById("aiQuestion");
+const aiStatus = document.getElementById("aiStatus");
+const aiSendButton = document.getElementById("aiSendButton");
+const includeFinancialData = document.getElementById("includeFinancialData");
+
+// CREATE CHAT MESSAGE
+function addAIMessage(message, sender) {
+    const container = createElement("div", undefined, "transaction-item");
+
+    const heading = createElement(
+        "strong",
+        sender === "user" ? "You" : "AI Financial Assistant"
+    );
+
+    const content = createElement("p", message);
+
+    content.style.whiteSpace = "pre-wrap";
+
+    container.appendChild(heading);
+    container.appendChild(content);
+
+    aiChatMessages.appendChild(container);
+
+    aiChatMessages.scrollTop = aiChatMessages.scrollHeight;
+}
+
+// CREATE FINANCIAL SUMMARY FOR GEMINI
+function createFinancialSummary() {
+    const month = currentMonth();
+
+    const monthlyIncome = data.income
+        .filter(item => getMonth(item.date) === month)
+        .reduce((total, item) => total + Number(item.amount), 0);
+
+    const monthlyExpenses = data.expenses
+        .filter(item => getMonth(item.date) === month)
+        .reduce((total, item) => total + Number(item.amount), 0);
+
+    const balance = monthlyIncome - monthlyExpenses;
+
+    const budget = Number(data.budgets[month] || 0);
+
+    const categoryTotals = {};
+
+    data.expenses
+        .filter(item => getMonth(item.date) === month)
+        .forEach(item => {
+            const category = item.category || "Other";
+
+            categoryTotals[category] =
+                (categoryTotals[category] || 0) + Number(item.amount);
+        });
+
+    const categorySummary = Object.entries(categoryTotals)
+        .map(([category, amount]) => category + ": " + money(amount))
+        .join(", ");
+
+    const goalsSummary = data.goals.map(goal =>
+        goal.name +
+        " (Target: " + money(goal.target) +
+        ", Saved: " + money(goal.saved) + ")"
+    ).join("; ");
+
+    return `
+Current month: ${month}
+Monthly income: ${money(monthlyIncome)}
+Monthly expenses: ${money(monthlyExpenses)}
+Remaining balance: ${money(balance)}
+Monthly budget: ${money(budget)}
+Expense categories: ${categorySummary || "No expenses recorded"}
+Savings goals: ${goalsSummary || "No savings goals created"}
+    `.trim();
+}
+
+// SEND QUESTION TO GEMINI BACKEND
+if (aiChatForm) {
+    aiChatForm.addEventListener("submit", async function(event) {
+        event.preventDefault();
+
+        const question = aiQuestion.value.trim();
+
+        if (!question) {
+            aiStatus.textContent = "Please enter a question.";
+            return;
+        }
+
+        addAIMessage(question, "user");
+
+        aiQuestion.value = "";
+        aiSendButton.disabled = true;
+        aiStatus.textContent = "Gemini is thinking...";
+
+        const financialSummary = includeFinancialData.checked
+            ? createFinancialSummary()
+            : "";
+
+        try {
+            const response = await fetch("/api/ai/chat", {
+                method: "POST",
+                headers: {
+                    "Content-Type": "application/json"
+                },
+                credentials: "same-origin",
+                body: JSON.stringify({
+                    question: question,
+                    financialSummary: financialSummary
+                })
+            });
+
+            const result = await response.json();
+
+            if (!response.ok) {
+                throw new Error(
+                    result.message || "Unable to get an AI response."
+                );
+            }
+
+            addAIMessage(
+                result.answer || "Sorry, I could not generate an answer.",
+                "ai"
+            );
+
+            aiStatus.textContent = "Response received successfully.";
+
+        } catch (error) {
+            console.error("AI Assistant Error:", error);
+
+            addAIMessage(
+                "Sorry, I couldn't process your question. " + error.message,
+                "ai"
+            );
+
+            aiStatus.textContent =
+                "Please try again. Check your connection if the problem continues.";
+
+        } finally {
+            aiSendButton.disabled = false;
+        }
+    });
 }
 
 // =============================================
@@ -554,12 +857,16 @@ function renderAll() {
     renderReport();
 }
 
+// =============================================
 // INITIALIZE WEBSITE
+// =============================================
+
 renderAll();
 checkBackend();
 
-// Set today's date in income and expense forms
+// SET TODAY'S DATE
 const today = new Date();
+
 const todayString =
     today.getFullYear() + "-" +
     String(today.getMonth() + 1).padStart(2, "0") + "-" +
