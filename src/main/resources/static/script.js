@@ -937,3 +937,28 @@ const todayString =
 
 document.getElementById("incomeDate").value = todayString;
 document.getElementById("expenseDate").value = todayString;
+
+async function logoutUser() {
+    if (!confirm("Are you sure you want to log out?")) {
+        return;
+    }
+
+    try {
+        const response = await fetch("/api/auth/logout", {
+            method: "POST",
+            credentials: "same-origin"
+        });
+
+        if (response.ok) {
+            sessionStorage.removeItem("loggedIn");
+            sessionStorage.removeItem("userEmail");
+
+            // Do not delete localStorage financial records.
+            window.location.href = "/login.html";
+        } else {
+            alert("Logout failed. Please try again.");
+        }
+    } catch (error) {
+        alert("Unable to connect. Please try again.");
+    }
+}
