@@ -101,7 +101,7 @@ public class GeminiController {
 
             String endpoint =
                     "https://generativelanguage.googleapis.com/v1beta/models/"
-                    + "gemini-3.5-flash:generateContent";
+                    + "gemini-3.5-flash-lite:generateContent";
 
             HttpRequest httpRequest = HttpRequest.newBuilder()
                     .uri(URI.create(endpoint))
