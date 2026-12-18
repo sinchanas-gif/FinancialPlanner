@@ -359,6 +359,7 @@ savingsForm.addEventListener("submit", function(event) {
     renderAll();
 });
 
+
 function renderSavings() {
     const list = document.getElementById("savingsList");
     list.innerHTML = "";
@@ -369,17 +370,35 @@ function renderSavings() {
     }
 
     data.goals.forEach((goal, index) => {
-        const container = createElement("div", undefined, "transaction-item");
+        const container = createElement(
+            "div",
+            undefined,
+            "transaction-item"
+        );
 
         const percentage = Math.min(
             (Number(goal.saved) / Number(goal.target)) * 100,
             100
         );
 
-        container.appendChild(createElement("h3", goal.name));
-        container.appendChild(createElement("p", "Target: " + money(goal.target)));
-        container.appendChild(createElement("p", "Saved: " + money(goal.saved)));
-        container.appendChild(createElement("p", "Progress: " + percentage.toFixed(1) + "%"));
+        container.appendChild(
+            createElement("h3", goal.name)
+        );
+
+        container.appendChild(
+            createElement("p", "Target: " + money(goal.target))
+        );
+
+        container.appendChild(
+            createElement("p", "Saved: " + money(goal.saved))
+        );
+
+        container.appendChild(
+            createElement(
+                "p",
+                "Progress: " + percentage.toFixed(1) + "%"
+            )
+        );
 
         const progress = createElement("div", undefined, "progress");
         const bar = createElement("div");
@@ -388,6 +407,49 @@ function renderSavings() {
         progress.appendChild(bar);
         container.appendChild(progress);
 
+        // ADD MONEY BUTTON
+        const addButton = createElement("button", "Add Money");
+        addButton.type = "button";
+
+        addButton.addEventListener("click", function() {
+            const remaining = Number(goal.target) - Number(goal.saved);
+
+            if (remaining <= 0) {
+                alert("Congratulations! You have reached your goal.");
+                return;
+            }
+
+            const amount = Number(
+                prompt(
+                    "How much money do you want to add?\nRemaining: " +
+                    money(remaining)
+                )
+            );
+
+            if (!Number.isFinite(amount) || amount <= 0) {
+                alert("Please enter a valid amount.");
+                return;
+            }
+
+            if (amount > remaining) {
+                alert(
+                    "You can add only up to " + money(remaining) +
+                    " to reach your goal."
+                );
+                return;
+            }
+
+            goal.saved = Number(goal.saved) + amount;
+
+            saveData();
+            renderAll();
+
+            alert("Money added successfully!");
+        });
+
+        container.appendChild(addButton);
+
+        // DELETE BUTTON
         addDeleteButton(container, function() {
             if (confirm("Delete this savings goal?")) {
                 data.goals.splice(index, 1);
@@ -399,6 +461,7 @@ function renderSavings() {
         list.appendChild(container);
     });
 }
+
 
 // =============================================
 // DASHBOARD
