@@ -4,6 +4,8 @@ package com.finance.financialplanner;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 
+import jakarta.servlet.http.HttpSession;
+
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
@@ -13,8 +15,10 @@ import java.net.http.HttpClient;
 import java.net.http.HttpRequest;
 import java.net.http.HttpResponse;
 import java.time.Duration;
+import java.time.Instant;
 import java.util.List;
 import java.util.Map;
+import java.util.concurrent.ConcurrentHashMap;
 
 @RestController
 @RequestMapping("/api/ai")
@@ -26,62 +30,125 @@ public class GeminiController {
             .connectTimeout(Duration.ofSeconds(15))
             .build();
 
+    private static final int MAX_REQUESTS = 20;
+
+    private static final long ONE_HOUR = 3600;
+
+    private static class Usage {
+        Instant start = Instant.now();
+        int count = 0;
+    }
+
+    private final ConcurrentHashMap<String, Usage> usageMap =
+            new ConcurrentHashMap<>();
+
     public GeminiController(ObjectMapper objectMapper) {
         this.objectMapper = objectMapper;
     }
 
     @PostMapping("/chat")
     public ResponseEntity<?> chat(
-            @RequestBody Map<String, String> requestData) {
+            @RequestBody Map<String, String> requestData,
+            HttpSession session) {
+
+        // 1. Check login session
+        String email = (String) session.getAttribute(
+                "authenticatedEmail");
+
+        if (email == null) {
+            return ResponseEntity.status(HttpStatus.UNAUTHORIZED)
+                    .body(Map.of("message",
+                            "Please log in to use the AI Assistant."));
+        }
+
+        // 2. Validate user input
+        String question = requestData.get("question");
+
+        String financialSummary =
+                requestData.get("financialSummary");
+
+        if (financialSummary == null) {
+            financialSummary = "";
+        }
+
+        if (question == null || question.isBlank()) {
+            return ResponseEntity.badRequest()
+                    .body(Map.of("message",
+                            "Please enter a question."));
+        }
+
+        question = question.trim();
+
+        if (question.length() > 2000 ||
+                financialSummary.length() > 4000) {
+            return ResponseEntity.badRequest()
+                    .body(Map.of("message",
+                            "Your message is too long."));
+        }
+
+        // 3. Limit AI requests to 20 per session per hour
+        Usage usage = usageMap.computeIfAbsent(
+                session.getId(), key -> new Usage());
+
+        synchronized (usage) {
+
+            if (Duration.between(
+                    usage.start, Instant.now()).getSeconds()
+                    >= ONE_HOUR) {
+
+                usage.start = Instant.now();
+                usage.count = 0;
+            }
+
+            if (usage.count >= MAX_REQUESTS) {
+                return ResponseEntity.status(
+                        HttpStatus.TOO_MANY_REQUESTS)
+                        .body(Map.of("message",
+                                "You have reached your AI usage limit. Try again later."));
+            }
+
+            usage.count++;
+        }
+
+        // 4. Read secret API key from Render
+        String apiKey = System.getenv("GEMINI_API_KEY");
+
+        if (apiKey == null || apiKey.isBlank()) {
+            return ResponseEntity.status(
+                    HttpStatus.SERVICE_UNAVAILABLE)
+                    .body(Map.of("message",
+                            "AI service is not configured."));
+        }
 
         try {
-            String question = requestData.get("question");
-            String financialSummary =
-                    requestData.getOrDefault("financialSummary", "");
 
-            if (question == null || question.isBlank()) {
-                return ResponseEntity.badRequest()
-                        .body(Map.of("message",
-                                "Please enter a question."));
-            }
-
-            if (question.length() > 2000 ||
-                    financialSummary.length() > 4000) {
-                return ResponseEntity.badRequest()
-                        .body(Map.of("message",
-                                "Your message is too long."));
-            }
-
-            String apiKey = System.getenv("GEMINI_API_KEY");
-
-            if (apiKey == null || apiKey.isBlank()) {
-                return ResponseEntity.status(
-                        HttpStatus.SERVICE_UNAVAILABLE)
-                        .body(Map.of("message",
-                                "AI service is not configured."));
-            }
-
+            // 5. Prepare AI prompt
             String prompt = """
-                    You are the AI Financial Assistant inside
-                    the Financial Planner application.
+                    You are the AI Financial Assistant
+                    inside the Financial Planner application.
 
-                    Give clear, friendly and practical financial
+                    Give friendly, simple and practical financial
                     literacy guidance.
 
-                    Explain budgeting, saving, expense management
-                    and financial planning in simple language.
+                    Help with:
+                    - Budget planning
+                    - Saving money
+                    - Expense management
+                    - Financial goals
+                    - Financial literacy
 
                     Do not claim to be a certified financial advisor.
                     Do not guarantee investment returns.
-                    Do not ask for passwords, OTPs, PINs or bank details.
+                    Do not request passwords, OTPs, PINs or bank details.
 
-                    User's financial summary:
+                    Financial summary supplied by the user:
                     %s
 
-                    User's question:
+                    User question:
                     %s
                     """.formatted(financialSummary, question);
 
+            // 6. Prepare Gemini request
             Map<String, Object> body = Map.of(
                     "contents", List.of(
                             Map.of(
@@ -111,14 +178,16 @@ public class GeminiController {
                     .POST(HttpRequest.BodyPublishers.ofString(jsonBody))
                     .build();
 
+            // 7. Send request to Gemini
             HttpResponse<String> response = httpClient.send(
                     httpRequest,
                     HttpResponse.BodyHandlers.ofString()
             );
 
             if (response.statusCode() != 200) {
+
                 System.err.println(
-                        "Gemini API returned status: "
+                        "Gemini API error status: "
                         + response.statusCode()
                 );
 
@@ -128,6 +197,7 @@ public class GeminiController {
                                 "AI could not answer right now. Please try again."));
             }
 
+            // 8. Read Gemini answer
             JsonNode responseJson =
                     objectMapper.readTree(response.body());
 
@@ -141,6 +211,7 @@ public class GeminiController {
 
             if (answerNode.isMissingNode() ||
                     answerNode.isNull()) {
+
                 return ResponseEntity.status(
                         HttpStatus.BAD_GATEWAY)
                         .body(Map.of("message",
@@ -152,6 +223,7 @@ public class GeminiController {
             );
 
         } catch (InterruptedException error) {
+
             Thread.currentThread().interrupt();
 
             return ResponseEntity.status(
@@ -160,6 +232,7 @@ public class GeminiController {
                             "AI request was interrupted."));
 
         } catch (Exception error) {
+
             error.printStackTrace();
 
             return ResponseEntity.status(
